@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr">
+<!-- houbla.fr/a/ : L'ARBRE D'UN AMI (22 déc. 2026, `Biere/Modele/Foret.swift`). Tout l'arbre est après le « # » du lien : le navigateur
+     ne l'envoie jamais au site, la page le dessine ici. Avec Houblà, le lien ouvre l'app (fichier d'Apple : /a/*). Copiée par
+     scripts/site_bieres.py SEULEMENT si ARBRE_EN_LIGNE (son « oui »). Le format : 1.<33 notes>.<8 familles>.<14 saveurs>, une valeur
+     de 0 à 5 au quart près par caractère (0-9 puis a-k), « - » pour un type pas goûté. Même ordre que `Foret.ordre`. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Un arbre de bières · Houblà</title>
+<link rel="icon" href="/favicon.png">
+<style>
+  :root{--fond:#f7f4ee;--carte:#fff;--texte:#1d1512;--doux:#6b625c;--or:#E8B84A;--pale:#dcdbe0}
+  body{margin:0;background:var(--fond);color:var(--texte);font:17px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif}
+  main{max-width:520px;margin:0 auto;padding:22px 22px 48px}
+  .marque{color:var(--doux);text-decoration:none;font-weight:700;letter-spacing:-.2px}
+  h1{font-size:36px;letter-spacing:-1.1px;line-height:1.1;margin:26px 0 8px}
+  .chapo{color:var(--doux);margin:0 0 8px}
+  svg{display:block;width:100%;height:auto;margin:10px 0 6px}
+  .goutes{font-weight:700;font-size:19px;margin:6px 0 10px}
+  .types{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 28px;padding:0;list-style:none}
+  .types li{background:var(--carte);border-radius:999px;padding:6px 13px 6px 9px;font-size:15px;display:flex;align-items:center;gap:7px}
+  .types i{width:12px;height:12px;border-radius:50%;display:inline-block}
+  .planter{display:block;text-align:center;background:var(--texte);color:#fff;text-decoration:none;font-weight:700;border-radius:999px;padding:14px 20px}
+  .bas{color:var(--doux);font-size:14.5px;text-align:center;margin-top:14px}
+  .abime{background:var(--carte);border-radius:18px;padding:16px 18px}
+</style>
+</head>
+<body>
+<main>
+  <a class="marque" href="/">Houblà</a>
+  <h1>Un arbre de bières</h1>
+  <p class="chapo">Quelqu'un te donne son arbre : une feuille par type de bière, en couleur s'il l'a goûté, plus grande s'il l'a aimé.</p>
+  <div id="arbre"></div>
+  <p class="bas">Ni bière, ni date, ni lieu : rien d'autre que l'arbre.</p>
+</main>
+<script>
+(function () {
+  var ordre = "blanche weizen berliner gose pils helles kolsch marzen paleAle sessionIPA ipa neipa doubleIPA blackIPA bitter saison blondeBelge blondeForte triple ambree garde scotch kriek fruits rougeFlandres gueuze brune dubbel quadrupel barleywine porter stout stoutImperial".split(" ");
+  var noms = {blanche:"Blanche",weizen:"Weizen",berliner:"Berliner Weisse",gose:"Gose",pils:"Pils",helles:"Helles",kolsch:"Kölsch",marzen:"Märzen",paleAle:"Pale ale",sessionIPA:"Session IPA",ipa:"IPA",neipa:"NEIPA",doubleIPA:"Double IPA",blackIPA:"Black IPA",bitter:"Bitter",saison:"Saison",blondeBelge:"Blonde belge",blondeForte:"Blonde forte",triple:"Triple",ambree:"Ambrée",garde:"Bière de garde",scotch:"Scotch ale",kriek:"Kriek",fruits:"Aux fruits",rougeFlandres:"Rouge des Flandres",gueuze:"Gueuze",brune:"Brune",dubbel:"Dubbel",quadrupel:"Quadrupel",barleywine:"Barley wine",porter:"Porter",stout:"Stout",stoutImperial:"Stout impérial"};
+  var couleurs = {pils:"#E6B84A",helles:"#F0D46A",kolsch:"#F0D46A",marzen:"#C4722A",blanche:"#F0D46A",weizen:"#E6B84A",sessionIPA:"#E6B84A",paleAle:"#E6B84A",ipa:"#E6B84A",neipa:"#E6B84A",doubleIPA:"#E6B84A",blackIPA:"#1D1512",saison:"#E6B84A",blondeBelge:"#E6B84A",blondeForte:"#E6B84A",garde:"#C4722A",triple:"#E6B84A",dubbel:"#5A3218",quadrupel:"#5A3218",bitter:"#A4501E",ambree:"#C4722A",brune:"#5A3218",scotch:"#A4501E",barleywine:"#C4722A",porter:"#5A3218",stout:"#1D1512",stoutImperial:"#1D1512",berliner:"#F0D46A",gose:"#F0D46A",fruits:"#E7A3A6",gueuze:"#E6B84A",kriek:"#8E1B2D",rougeFlandres:"#8E1B2D"};
+  // Les huit familles, de gauche à droite (`Arbre.familles`).
+  var familles = [["berliner","gose","fruits","kriek","gueuze","rougeFlandres"],["weizen","blanche"],["kolsch","pils","marzen","helles"],
+                  ["paleAle","sessionIPA","ipa","blackIPA","doubleIPA","neipa"],["garde","saison","blondeBelge","blondeForte"],
+                  ["quadrupel","dubbel","triple"],["scotch","brune","barleywine","bitter","ambree"],["porter","stout","stoutImperial"]];
+  var chiffres = "0123456789abcdefghijk";
+  var lieu = document.getElementById("arbre");
+  var morceau = decodeURIComponent((location.hash || "").slice(1));
+  var p = morceau.split(".");
+  function val(c) { var i = chiffres.indexOf(c); return i < 0 ? null : i / 4; }
+  if (p.length !== 4 || p[0] !== "1" || p[1].length < ordre.length || p[2].length !== 8) {
+    lieu.innerHTML = '<p class="abime">Ce lien est abîmé : demande-lui de te le renvoyer.</p>';
+    return;
+  }
+  var notes = {};
+  ordre.forEach(function (t, i) { var v = val(p[1][i]); if (p[1][i] !== "-" && v !== null) notes[t] = v; });
+  var gouts = p[2].split("").map(val);
+  var haut = Math.max.apply(null, gouts), bas = Math.min.apply(null, gouts);
+  var ns = "http://www.w3.org/2000/svg", L = 400, H = 430;
+  var svg = '<svg viewBox="0 0 ' + L + ' ' + H + '" role="img" aria-label="Son arbre">';
+  var feuilles = "";
+  familles.forEach(function (types, f) {
+    var longueur = 1 - 0.38 * (haut - gouts[f]) / Math.max(haut - bas, 1.2);
+    var a = (-72 + f * (144 / 7)) * Math.PI / 180;          // de la gauche à la droite
+    var y0 = 300 - (1 - Math.abs(f - 3.5) / 3.5) * 120;      // celles du milieu partent plus haut
+    var l = 175 * longueur, x1 = 200 + Math.sin(a) * l, y1 = y0 - Math.cos(a) * l;
+    var cx = 200 + Math.sin(a) * l * 0.35, cy = y0 - Math.cos(a) * l * 0.75;
+    svg += '<path d="M200 ' + (y0 + 8) + ' Q' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ' ' + x1.toFixed(1) + ' ' + y1.toFixed(1) + '" fill="none" stroke="#151210" stroke-width="' + (2.6 + 1.2 * longueur).toFixed(1) + '" stroke-linecap="round"/>';
+    types.forEach(function (t, k) {
+      var u = 0.42 + 0.58 * (k + 1) / types.length, cote = k % 2 ? 1 : -1;
+      var px = (1 - u) * (1 - u) * 200 + 2 * (1 - u) * u * cx + u * u * x1;
+      var py = (1 - u) * (1 - u) * (y0 + 8) + 2 * (1 - u) * u * cy + u * u * y1;
+      var n = notes[t], s = n == null ? 0.8 : 0.57 + 0.48 * n / 5;
+      var angle = a * 180 / Math.PI + cote * 50;
+      feuilles += '<g transform="translate(' + px.toFixed(1) + ' ' + py.toFixed(1) + ') rotate(' + angle.toFixed(0) + ')">' +
+        '<ellipse cx="0" cy="' + (-11 * s).toFixed(1) + '" rx="' + (6.5 * s).toFixed(1) + '" ry="' + (12 * s).toFixed(1) + '" fill="' + (n == null ? "#dcdbe0" : couleurs[t]) + '"/></g>';
+    });
+  });
+  svg += '<path d="M192 430 C194 360 196 300 198 150 L202 150 C204 300 206 360 208 430 Z" fill="#151210"/>';
+  svg += feuilles + '</svg>';
+  var goutes = ordre.filter(function (t) { return notes[t] != null; });
+  var html = svg + '<p class="goutes">' + goutes.length + ' type' + (goutes.length > 1 ? "s" : "") + ' goûté' + (goutes.length > 1 ? "s" : "") + '</p><ul class="types">';
+  goutes.forEach(function (t) { html += '<li><i style="background:' + couleurs[t] + '"></i>' + noms[t] + '</li>'; });
+  html += '</ul><a class="planter" href="houbla://a#' + morceau + '">Le planter dans Houblà</a>' +
+          '<p class="bas">Houblà arrive bientôt sur iPhone : l\'app bière qui est de ton côté.</p>';
+  lieu.innerHTML = html;
+})();
+</script>
+</body>
+</html>
