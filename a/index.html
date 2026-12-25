@@ -3,7 +3,8 @@
 <!-- houbla.fr/a/ : L'ARBRE D'UN AMI (22 déc. 2026, `Biere/Modele/Foret.swift`). Tout l'arbre est après le « # » du lien : le navigateur
      ne l'envoie jamais au site, la page le dessine ici. Avec Houblà, le lien ouvre l'app (fichier d'Apple : /a/*). Copiée par
      scripts/site_bieres.py SEULEMENT si ARBRE_EN_LIGNE (son « oui »). Le format : 1.<33 notes>.<8 familles>.<14 saveurs>, une valeur
-     de 0 à 5 au quart près par caractère (0-9 puis a-k), « - » pour un type pas goûté. Même ordre que `Foret.ordre`. -->
+     de 0 à 5 au quart près par caractère (0-9 puis a-k), « - » pour un type pas goûté. Même ordre que `Foret.ordre`. Depuis le 25 déc. :
+     3.<14 saveurs> (sa forme seule), et 2.<numéro>.<graine>.<l'un des deux> (une invitation : la page n'en lit que la fin). -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -30,10 +31,10 @@
 <body>
 <main>
   <a class="marque" href="/">Houblà</a>
-  <h1>Un arbre de bières</h1>
-  <p class="chapo">Quelqu'un te donne son arbre : une feuille par type de bière, en couleur s'il l'a goûté, plus grande s'il l'a aimé.</p>
+  <h1 id="titre">Un arbre de bières</h1>
+  <p class="chapo" id="chapo">Quelqu'un te donne son arbre : une feuille par type de bière, en couleur s'il l'a goûté, plus grande s'il l'a aimé.</p>
   <div id="arbre"></div>
-  <p class="bas">Ni bière, ni date, ni lieu : rien d'autre que l'arbre.</p>
+  <p class="bas">Ni nom, ni date, ni lieu : le reste, c'est dans l'app.</p>
 </main>
 <script>
 (function () {
@@ -48,7 +49,33 @@
   var lieu = document.getElementById("arbre");
   var morceau = decodeURIComponent((location.hash || "").slice(1));
   var p = morceau.split(".");
+  if (p[0] === "2") p = p.slice(3);   // une invitation : son numéro et sa clé ne servent qu'à l'app
   function val(c) { var i = chiffres.indexOf(c); return i < 0 ? null : i / 4; }
+  var planter = '<a class="planter" id="planter" href="#">Planter dans Houblà</a>' +
+                '<p class="bas">Houblà arrive bientôt sur iPhone : l\'app bière qui est de ton côté.</p>';
+  // (Le lien est posé à la main, jamais écrit dans la page : ce qui suit le « # » vient de n'importe qui.)
+  function brancher() { document.getElementById("planter").setAttribute("href", "houbla://a#" + encodeURI(morceau)); }
+  if (p[0] === "3" && p.length === 2 && p[1].length >= 14) {
+    var v = p[1].slice(0, 14).split("").map(val);
+    if (v.indexOf(null) < 0) {
+      document.title = "Un goût qui a une forme · Houblà";
+      document.getElementById("titre").textContent = "Un goût qui a une forme";
+      document.getElementById("chapo").textContent = "Quelqu'un te donne la forme de ses goûts : plus un côté est large, plus il aime cette saveur.";
+      // La même courbe que dans l'app (`FormeEmpreinte`).
+      var q = v.map(function (x, i) { var a = i / 14 * 2 * Math.PI - Math.PI / 2, r = 185 * (30 + 10 * x) / 92; return [200 + r * Math.cos(a), 190 + r * Math.sin(a)]; });
+      var d = "M" + q[0].map(function (x) { return x.toFixed(1); }).join(" ");
+      for (var i = 0; i < 14; i++) {
+        var a = q[(i + 13) % 14], b = q[i], c = q[(i + 1) % 14], e = q[(i + 2) % 14];
+        d += "C" + [b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6, c[0], c[1]].map(function (x) { return x.toFixed(1); }).join(" ");
+      }
+      var saveurs = ["Amer", "Résineux", "Agrumes", "Tropical", "Sucré", "Caramel", "Torréfié", "Rond", "Puissant", "Boisé", "Épices", "Levure", "Acide", "Fruits rouges"];
+      var fortes = v.map(function (x, i) { return [x, i]; }).filter(function (x) { return x[1] !== 8 && x[0] >= 1.5; }).sort(function (x, y) { return y[0] - x[0] || x[1] - y[1]; }).slice(0, 3);
+      lieu.innerHTML = '<svg viewBox="0 0 400 380" role="img" aria-label="Sa forme"><path d="' + d + 'Z" fill="#E8B84A"/></svg><ul class="types">' +
+        fortes.map(function (x) { return "<li>" + saveurs[x[1]] + "</li>"; }).join("") + "</ul>" + planter;
+      brancher();
+      return;
+    }
+  }
   if (p.length !== 4 || p[0] !== "1" || p[1].length < ordre.length || p[2].length !== 8) {
     lieu.innerHTML = '<p class="abime">Ce lien est abîmé : demande-lui de te le renvoyer.</p>';
     return;
@@ -82,9 +109,8 @@
   var goutes = ordre.filter(function (t) { return notes[t] != null; });
   var html = svg + '<p class="goutes">' + goutes.length + ' type' + (goutes.length > 1 ? "s" : "") + ' goûté' + (goutes.length > 1 ? "s" : "") + '</p><ul class="types">';
   goutes.forEach(function (t) { html += '<li><i style="background:' + couleurs[t] + '"></i>' + noms[t] + '</li>'; });
-  html += '</ul><a class="planter" href="houbla://a#' + morceau + '">Le planter dans Houblà</a>' +
-          '<p class="bas">Houblà arrive bientôt sur iPhone : l\'app bière qui est de ton côté.</p>';
-  lieu.innerHTML = html;
+  lieu.innerHTML = html + '</ul>' + planter;
+  brancher();
 })();
 </script>
 </body>
